@@ -28,8 +28,17 @@ export default function PublicBoard() {
   const [, params] = useRoute("/board/:slug");
   const slug = params?.slug;
   
+  // MOCK USER: In a real integration, this would be passed via query params or an SDK
+  // We'll simulate this so you can see it working
+  const [externalUser] = useState({
+    id: "user_123",
+    name: "John Doe",
+    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=John",
+    email: "john@example.com"
+  });
+
   const { data: project, isLoading: isProjectLoading, error: projectError } = useProjectBySlug(slug);
-  const { data: feedbacks, isLoading: isFeedbacksLoading } = useFeedbacks(project?.id);
+  const { data: feedbacks, isLoading: isFeedbacksLoading } = useFeedbacks(project?.id, externalUser.id);
   const { mutate: createFeedback, isPending } = useCreateFeedback(project?.id || 0);
   const { toast } = useToast();
 
@@ -58,7 +67,13 @@ export default function PublicBoard() {
 
   const onSubmit = (data: SubmitForm) => {
     if (!project?.id) return;
-    createFeedback(data, {
+    createFeedback({
+      ...data,
+      externalUserId: externalUser.id,
+      externalUserName: externalUser.name,
+      externalUserEmail: externalUser.email,
+      externalUserAvatar: externalUser.avatar
+    }, {
       onSuccess: () => {
         toast({ title: "Feedback submitted!", description: "Thank you for your input." });
         form.reset();
@@ -75,11 +90,20 @@ export default function PublicBoard() {
     <div className="min-h-screen bg-[#FDFDFD] font-sans selection:bg-primary selection:text-primary-foreground">
       {/* Header */}
       <header className="bg-white border-b sticky top-0 z-40 shadow-sm/30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-sm">
-            {project.name.charAt(0).toUpperCase()}
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold shadow-sm">
+              {project.name.charAt(0).toUpperCase()}
+            </div>
+            <h1 className="font-semibold text-lg tracking-tight">{project.name} Feedback</h1>
           </div>
-          <h1 className="font-semibold text-lg tracking-tight">{project.name} Feedback</h1>
+          <div className="flex items-center gap-2">
+            <div className="text-right hidden sm:block">
+              <p className="text-xs font-bold">{externalUser.name}</p>
+              <p className="text-[10px] text-muted-foreground">{externalUser.email}</p>
+            </div>
+            <img src={externalUser.avatar} className="w-8 h-8 rounded-full border" alt="" />
+          </div>
         </div>
       </header>
 
@@ -185,7 +209,7 @@ export default function PublicBoard() {
 
             {isFeedbacksLoading ? (
               <div className="space-y-4">
-                {[1, 2, 3].map(i => <div key={i} className="h-32 bg-white border rounded-xl animate-pulse"></div>)}
+                {[1, 2, 3].map(i => <div key={i} className="h-32 bg-white border rounded-xl animate-pulse"></div>) /* Replace with skeletons */}
               </div>
             ) : filteredFeedbacks.length === 0 ? (
               <div className="py-24 text-center">
@@ -199,7 +223,7 @@ export default function PublicBoard() {
               <div className="space-y-4">
                 <AnimatePresence>
                   {filteredFeedbacks.map((feedback) => (
-                    <FeedbackCard key={feedback.id} feedback={feedback} isBoardView={true} />
+                    <FeedbackCard key={feedback.id} feedback={feedback} isBoardView={true} externalUser={externalUser} />
                   ))}
                 </AnimatePresence>
               </div>

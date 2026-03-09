@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertProjectSchema, insertFeedbackSchema, projects, feedbacks } from './schema';
+import { insertProjectSchema, insertFeedbackSchema, insertCommentSchema, projects, feedbacks, comments } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -54,7 +54,7 @@ export const api = {
       method: 'GET' as const,
       path: '/api/projects/:projectId/feedbacks' as const,
       responses: {
-        200: z.array(z.custom<typeof feedbacks.$inferSelect>()),
+        200: z.array(z.custom<typeof feedbacks.$inferSelect & { voteCount: number; userHasVoted: boolean }>()),
       },
     },
     create: {
@@ -74,6 +74,33 @@ export const api = {
         200: z.custom<typeof feedbacks.$inferSelect>(),
         400: errorSchemas.validation,
         404: errorSchemas.notFound,
+      },
+    },
+    vote: {
+      method: 'POST' as const,
+      path: '/api/feedbacks/:id/vote' as const,
+      input: z.object({ externalUserId: z.string() }),
+      responses: {
+        200: z.object({ success: z.boolean(), voteCount: z.number() }),
+        400: errorSchemas.validation,
+      },
+    },
+    comments: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/feedbacks/:feedbackId/comments' as const,
+        responses: {
+          200: z.array(z.custom<typeof comments.$inferSelect>()),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/feedbacks/:feedbackId/comments' as const,
+        input: insertCommentSchema.omit({ feedbackId: true }),
+        responses: {
+          201: z.custom<typeof comments.$inferSelect>(),
+          400: errorSchemas.validation,
+        },
       },
     },
   },

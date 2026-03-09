@@ -48,8 +48,36 @@ export async function registerRoutes(
 
   // Feedbacks
   app.get(api.feedbacks.list.path, async (req, res) => {
-    const feedbacks = await storage.getFeedbacksByProjectId(Number(req.params.projectId));
+    const externalUserId = req.query.externalUserId as string | undefined;
+    const feedbacks = await storage.getFeedbacksByProjectId(Number(req.params.projectId), externalUserId);
     res.json(feedbacks);
+  });
+
+  app.post(api.feedbacks.vote.path, async (req, res) => {
+    try {
+      const feedbackId = Number(req.params.id);
+      const { externalUserId } = api.feedbacks.vote.input.parse(req.body);
+      const result = await storage.toggleVote(feedbackId, externalUserId);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ message: "Invalid vote request" });
+    }
+  });
+
+  app.get(api.feedbacks.comments.list.path, async (req, res) => {
+    const comments = await storage.getComments(Number(req.params.feedbackId));
+    res.json(comments);
+  });
+
+  app.post(api.feedbacks.comments.create.path, async (req, res) => {
+    try {
+      const feedbackId = Number(req.params.feedbackId);
+      const input = api.feedbacks.comments.create.input.parse(req.body);
+      const comment = await storage.createComment(feedbackId, input);
+      res.status(201).json(comment);
+    } catch (err) {
+      res.status(400).json({ message: "Invalid comment request" });
+    }
   });
 
   app.post(api.feedbacks.create.path, async (req, res) => {
